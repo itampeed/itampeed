@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --cream: #faf0e2;
+  --cream-deep: #f6e3c8;
+  --ink: #141311;
+  --ink-soft: #5f594f;
+  --accent: #f2a33c;
+  --card: #f4f3f0;
+  --night: #0d0c0a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-cream: var(--cream);
+  --color-cream-deep: var(--cream-deep);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-card: var(--card);
+  --color-night: var(--night);
+  --font-sans: var(--font-grotesk);
+  --font-block: var(--font-archivo);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-grotesk), sans-serif;
+}
+
+/* Orange dot tucked behind the first letter of a heading */
+.dot-letter {
+  position: relative;
+  display: inline-block;
+}
+.dot-letter::before {
+  content: "";
+  position: absolute;
+  left: -0.18em;
+  top: 0.18em;
+  width: 0.85em;
+  height: 0.85em;
+  border-radius: 9999px;
+  background: var(--accent);
+  z-index: -1;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: capitalize;
 }
