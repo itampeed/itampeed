@@ -26,13 +26,15 @@ export default function Header() {
           ))}
         </nav>
 
-        <a
-          href="#contact"
-          className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition-transform hover:-translate-y-0.5"
-        >
-          Let&apos;s Talk
-          <ArrowUpRight />
-        </a>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <a
+            href="#contact"
+            className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition-transform hover:-translate-y-0.5"
+          >
+            Let&apos;s Talk
+            <ArrowUpRight />
+          </a>
+        </div>
       </div>
     </header>
   );

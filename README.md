@@ -14,7 +14,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 All personal text (name, email, socials, experience, services, stats) lives in one file: [`app/data.ts`](app/data.ts). Edit it and the whole site updates.
 
-**Replace the placeholder photo:** put your photo in `public/` and update the `src="/profile.svg"` reference in `app/components/Hero.tsx` (a portrait around 4:5 with a plain background looks best inside the blob shape).
+**Photo:** the right column of the hero now holds the Dusty AI chat, so the old blob photo is not on the page. Add a portrait in `app/components/Hero.tsx` if you want it back.
 
 **Set your real email** in `app/data.ts` (`profile.email`) — it currently uses a placeholder.
 
@@ -55,12 +55,57 @@ insert into storage.buckets (id, name, public)
 values ('project-images', 'project-images', true);
 ```
 
-3. Copy `.env.local.example` to `.env.local` and fill in, from **Project Settings → API keys**:
+3. Copy `.env.example` to `.env.local` and fill in, from **Project Settings → API keys**:
    - `NEXT_PUBLIC_SUPABASE_URL` — the Project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — the `anon` / `publishable` key
    - `SUPABASE_SERVICE_ROLE_KEY` — the `service_role` / `secret` key (never expose this in client code)
 
 4. Restart the dev server, log in at `/admin`, and add projects — images upload to the `project-images` bucket automatically, and the site picks up changes immediately (public pages also revalidate every 60s).
+
+## AI chatbot
+
+**Dusty AI** is a chat card in the right column of the hero section of the home page.
+It greets the visitor, and when a question is sent it opens full screen over the page
+(minimise with the ✕ button or Escape). It answers only from `data/knowledge.md`,
+streams its replies, saves conversations and leads to Supabase, and emails you each lead.
+
+**1. Create the chat tables.** In the Supabase SQL editor, run
+[`supabase/chat.sql`](supabase/chat.sql). It creates `conversations`, `messages` and
+`leads` with row level security on and no public policies, so only the server key
+can read them.
+
+**2. Add the env vars** to `.env.local` (see [`.env.example`](.env.example)):
+
+| Variable | Purpose |
+| --- | --- |
+| `LLM_API_KEY` | Key for the AI provider. The bot is off without it. |
+| `LLM_BASE_URL` | Any OpenAI-compatible endpoint. For Gemini use `https://generativelanguage.googleapis.com/v1beta/openai`. |
+| `LLM_MODEL` | Model id. For Gemini use `gemini-3-flash-preview`: it starts replying in about 1–2 s. Slow models such as `gemini-3.5-flash` can take 30 s before the first word. |
+| `LLM_MAX_TOKENS` | Hard cap on output tokens per reply (default 500). |
+| `LLM_REASONING_EFFORT` | Optional thinking hint, e.g. `minimal` or `low`. A short think means a faster first word. Leave empty for providers that do not support it. |
+| `RESEND_API_KEY`, `LEAD_NOTIFY_EMAIL`, `LEAD_FROM_EMAIL` | Lead email through [Resend](https://resend.com). Skip them and leads are only saved in Supabase. |
+| `CHAT_IP_SALT` | Any long random string. IPs are hashed with it, never stored raw. |
+| `NEXT_PUBLIC_SITE_URL` | Public URL, e.g. `https://itampeed.vercel.app`. Used by the origin check. |
+
+**3. Edit the knowledge base.** All facts the bot may use live in
+[`data/knowledge.md`](data/knowledge.md). Items marked **NOT PUBLIC** make the bot say
+it does not know and offer to pass the question to you. Restart the server after an
+edit in production, or deploy again.
+
+**4. Read the chats.** `/admin/chats` (same login) lists leads and recent transcripts.
+
+Code map: `app/api/chat/route.ts` (streaming API, validation, rate limit, tool call),
+`lib/chat/*` (config, prompt, LLM client, rate limit, storage, email),
+`app/components/ChatHero.tsx` (the chat interface in the hero).
+
+Notes:
+
+- Rate limits are 20 messages per 10 minutes and 100 per day per IP. The counter is in
+  memory, so each server instance counts on its own. Move it to Upstash Redis for exact
+  global limits.
+- `save_lead` is a real tool call: the bot saves a lead only after the visitor gives a
+  contact detail and agrees to be contacted.
+- Set a spending cap on the AI provider dashboard before you share the link.
 
 ## Deploy
 

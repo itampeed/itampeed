@@ -1,4 +1,5 @@
 import { profile } from "@/app/data";
+import ChatHero from "./ChatHero";
 import {
   ArrowUpRight,
   FiverrIcon,
@@ -85,39 +86,9 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Right — photo in an organic blob */}
+      {/* Right — Dusty AI chat */}
       <div className="relative mx-auto w-full max-w-lg lg:max-w-xl">
-        <div
-          className="relative aspect-square overflow-hidden bg-accent"
-          style={{ borderRadius: "58% 42% 46% 54% / 48% 44% 56% 52%" }}
-        >
-          {/* Replace public/profile.png with your photo (transparent or plain background works best) */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/profile.svg"
-            alt={profile.fullName}
-            className="absolute inset-0 h-full w-full object-cover object-top"
-          />
-        </div>
-
-        {/* Rotating contact badge */}
-        <a
-          href="#contact"
-          aria-label="Contact me"
-          className="group absolute -bottom-4 right-2 flex h-28 w-28 items-center justify-center rounded-full bg-ink text-cream"
-        >
-          <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full animate-[spin_12s_linear_infinite] p-2">
-            <defs>
-              <path id="badge-circle" d="M 50,50 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" />
-            </defs>
-            <text className="fill-cream text-[10.5px] font-semibold uppercase tracking-[0.24em]">
-              <textPath href="#badge-circle">Contact me · Contact me ·</textPath>
-            </text>
-          </svg>
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-ink transition-transform group-hover:translate-y-0.5">
-            ↓
-          </span>
-        </a>
+        <ChatHero />
       </div>
     </section>
   );

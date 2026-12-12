@@ -126,6 +126,9 @@ export default function AdminDashboard() {
             itampeed · dashboard
           </p>
           <div className="flex items-center gap-4">
+            <a href="/admin/chats" className="text-sm font-semibold hover:text-accent">
+              Chats &amp; leads →
+            </a>
             <a href="/portfolio" className="text-sm font-semibold hover:text-accent">
               View site →
             </a>
