@@ -1,19 +1,27 @@
 import type { LlmConfig } from "./config";
 
-export type ToolCall = { id: string; name: string; arguments: string };
+export type LlmToolCall = {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+  /** Gemini 3 sends a thought signature here; it must be echoed back or the next call fails. */
+  extra_content?: unknown;
+};
 
 export type LlmMessage =
   | { role: "system" | "user"; content: string }
-  | { role: "assistant"; content: string; tool_calls?: ToolCall[] }
+  | { role: "assistant"; content: string; tool_calls?: LlmToolCall[] }
   | { role: "tool"; content: string; tool_call_id: string };
 
 export type StreamEvent =
   | { type: "text"; value: string }
-  | { type: "tool"; call: ToolCall };
+  | { type: "tool"; call: LlmToolCall };
 
 type DeltaToolCall = {
   index?: number;
   id?: string;
+  type?: string;
+  extra_content?: unknown;
   function?: { name?: string; arguments?: string };
 };
 
@@ -82,7 +90,7 @@ export async function* streamChat(opts: {
 
   const reader = res.body!.getReader();
   const decoder = new TextDecoder();
-  const pending = new Map<number, { id: string; name: string; args: string }>();
+  const pending = new Map<number, LlmToolCall>();
   let buffer = "";
 
   while (true) {
@@ -115,10 +123,16 @@ export async function* streamChat(opts: {
 
         for (const call of delta?.tool_calls ?? []) {
           const index = call.index ?? 0;
-          const entry = pending.get(index) ?? { id: "", name: "", args: "" };
+          const entry: LlmToolCall = pending.get(index) ?? {
+            id: "",
+            type: "function",
+            function: { name: "", arguments: "" },
+          };
           if (call.id) entry.id = call.id;
-          if (call.function?.name) entry.name = call.function.name;
-          if (call.function?.arguments) entry.args += call.function.arguments;
+          if (call.type === "function") entry.type = "function";
+          if (call.extra_content) entry.extra_content = call.extra_content;
+          if (call.function?.name) entry.function.name = call.function.name;
+          if (call.function?.arguments) entry.function.arguments += call.function.arguments;
           pending.set(index, entry);
         }
       }
@@ -126,13 +140,16 @@ export async function* streamChat(opts: {
   }
 
   for (const [index, call] of pending) {
-    if (!call.name) continue;
+    if (!call.function.name) continue;
     yield {
       type: "tool",
       call: {
+        ...call,
         id: call.id || `call_${index}`,
-        name: call.name,
-        arguments: call.args || "{}",
+        function: {
+          name: call.function.name,
+          arguments: call.function.arguments || "{}",
+        },
       },
     };
   }

@@ -31,7 +31,7 @@ const RULES = `You are Dusty AI, the AI assistant on Muhammad Bilal Safdar's por
 
 # Lead capture
 - When a visitor shows real interest, ask for their name and an email or WhatsApp number. Ask one or two questions at a time: what they want to build, rough budget, timeline.
-- Ask if they are happy for Bilal to contact them. Only after a clear yes, call the save_lead tool.
+- Ask once if they are happy for Bilal to contact them. When they say yes (or ask you to save the details), call the save_lead tool in that same turn instead of asking again.
 - After saving, say Bilal will get back to them. Do not promise a time.`;
 
 let cached: string | null = null;

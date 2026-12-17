@@ -1,6 +1,6 @@
 import { CHAT_LIMITS, getLlmConfig } from "@/lib/chat/config";
 import { sendLeadNotification } from "@/lib/chat/email";
-import { streamChat, type LlmMessage, type ToolCall } from "@/lib/chat/llm";
+import { streamChat, type LlmMessage, type LlmToolCall } from "@/lib/chat/llm";
 import { buildSystemPrompt } from "@/lib/chat/prompt";
 import { checkRateLimit, clientIp } from "@/lib/chat/rateLimit";
 import {
@@ -86,14 +86,14 @@ function textOrNull(value: unknown, max = 500): string | null {
 }
 
 async function runTool(
-  call: ToolCall,
+  call: LlmToolCall,
   conversationId: string | null
 ): Promise<{ ok: boolean; error?: string }> {
-  if (call.name !== "save_lead") return { ok: false, error: "Unknown tool." };
+  if (call.function.name !== "save_lead") return { ok: false, error: "Unknown tool." };
 
   let args: LeadArgs;
   try {
-    args = JSON.parse(call.arguments || "{}") as LeadArgs;
+    args = JSON.parse(call.function.arguments || "{}") as LeadArgs;
   } catch {
     return { ok: false, error: "Could not read the details. Ask again, please." };
   }
@@ -169,7 +169,7 @@ export async function POST(req: Request) {
 
         // Two rounds is enough: the model either answers, or calls save_lead and then answers.
         for (let round = 0; round < 2; round += 1) {
-          const toolCalls: ToolCall[] = [];
+          const toolCalls: LlmToolCall[] = [];
           let roundText = "";
 
           for await (const event of streamChat({ config, messages: working, tools: SAVE_LEAD_TOOL })) {
@@ -185,6 +185,8 @@ export async function POST(req: Request) {
 
           working = [
             ...working,
+            // Echo the provider's own tool-call objects back, including any
+            // thought signature it sent (Gemini 3 needs it).
             { role: "assistant", content: roundText, tool_calls: toolCalls },
           ];
 

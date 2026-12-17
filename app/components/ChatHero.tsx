@@ -45,7 +45,7 @@ function renderMarkdown(text: string): string {
   const inline = (value: string) =>
     value
       .replace(
-        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        /\[([^\]]+)\]\(((?:https?:\/\/|mailto:|tel:)[^\s)]+)\)/g,
         '<a href="$2" target="_blank" rel="noreferrer noopener">$1</a>'
       )
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
@@ -114,10 +114,11 @@ function MessageBody({ text }: { text: string }) {
  * then opens full screen when the visitor asks a question.
  */
 export default function ChatHero() {
-  const [messages, setMessages] = useState<ChatTurn[]>(() => readStore().messages);
-  const [conversationId, setConversationId] = useState<string | null>(
-    () => readStore().conversationId
-  );
+  // Starts empty so the first client render matches the server HTML; the saved
+  // session is loaded right after mount to avoid a hydration mismatch.
+  const [messages, setMessages] = useState<ChatTurn[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -126,14 +127,23 @@ export default function ChatHero() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
+  // Bring back the session's chat after mount.
+  useEffect(() => {
+    const stored = readStore();
+    setMessages(stored.messages);
+    setConversationId(stored.conversationId);
+    setReady(true);
+  }, []);
+
   // Keep the session's chat when the visitor leaves the page and comes back.
   useEffect(() => {
+    if (!ready) return;
     try {
       sessionStorage.setItem(STORE_KEY, JSON.stringify({ messages, conversationId }));
     } catch {
       // Private mode: no storage, chat still works.
     }
-  }, [messages, conversationId]);
+  }, [messages, conversationId, ready]);
 
   useEffect(() => {
     const el = listRef.current;
