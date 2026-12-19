@@ -31,6 +31,15 @@ create table if not exists public.leads (
   timeline text
 );
 
+-- Answer c ache: the same first question is answered from here instead of calling the LLM again.
+create table if not exists public.answer_cache (
+  key text primary key,
+  reply text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+
 alter table public.conversations enable row level security;
 alter table public.messages enable row level security;
 alter table public.leads enable row level security;
+alter table public.answer_cache enable row level security;

@@ -1,3 +1,4 @@
+import { cacheKey, fingerprint, getCachedReply, setCachedReply } from "@/lib/chat/cache";
 import { CHAT_LIMITS, getLlmConfig } from "@/lib/chat/config";
 import { sendLeadNotification } from "@/lib/chat/email";
 import { streamChat, type LlmMessage, type LlmToolCall } from "@/lib/chat/llm";
@@ -150,11 +151,36 @@ export async function POST(req: Request) {
     await saveMessage(conversationId, "user", lastUser.content as string);
   }
 
+  // Cache only the first question of a chat: follow-up answers depend on the
+  // earlier turns, so the same words can need a different answer there.
+  const systemPrompt = buildSystemPrompt();
+  const cacheable = history.length === 1 && !!lastUser;
+  const key = cacheable
+    ? cacheKey(lastUser!.content as string, fingerprint(systemPrompt), config.model)
+    : "";
+  const cachedReply = await getCachedReply(key);
+
   const encoder = new TextEncoder();
+  const headers = {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Conversation-Id": conversationId ?? "",
+    "X-Cache": cachedReply ? "HIT" : "MISS",
+  };
+
+  if (cachedReply) {
+    console.log("[chat] cache hit");
+    if (conversationId) {
+      await saveMessage(conversationId, "assistant", cachedReply);
+    }
+    return new Response(cachedReply, { headers });
+  }
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let reply = "";
+      let usedTool = false;
+      let failed = false;
 
       const write = (text: string) => {
         reply += text;
@@ -163,7 +189,7 @@ export async function POST(req: Request) {
 
       try {
         let working: LlmMessage[] = [
-          { role: "system", content: buildSystemPrompt() },
+          { role: "system", content: systemPrompt },
           ...history,
         ];
 
@@ -182,6 +208,7 @@ export async function POST(req: Request) {
           }
 
           if (toolCalls.length === 0) break;
+          usedTool = true;
 
           working = [
             ...working,
@@ -204,8 +231,14 @@ export async function POST(req: Request) {
       } catch (error) {
         // Log on the server only; never leak provider errors or stack traces to the client.
         console.error("[chat] request failed:", error);
+        failed = true;
         if (!reply.trim()) write(FALLBACK);
       } finally {
+        // Only plain, complete answers are cached. Never cache errors, fallbacks
+        // or turns that saved a lead.
+        if (key && !usedTool && !failed && reply.trim() && reply !== FALLBACK) {
+          await setCachedReply(key, reply);
+        }
         if (reply.trim()) {
           await saveMessage(conversationId, "assistant", reply);
         }
@@ -214,11 +247,5 @@ export async function POST(req: Request) {
     },
   });
 
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Conversation-Id": conversationId ?? "",
-    },
-  });
+  return new Response(stream, { headers });
 }

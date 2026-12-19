@@ -70,9 +70,9 @@ It greets the visitor, and when a question is sent it opens full screen over the
 streams its replies, saves conversations and leads to Supabase, and emails you each lead.
 
 **1. Create the chat tables.** In the Supabase SQL editor, run
-[`supabase/chat.sql`](supabase/chat.sql). It creates `conversations`, `messages` and
-`leads` with row level security on and no public policies, so only the server key
-can read them.
+[`supabase/chat.sql`](supabase/chat.sql). It creates `conversations`, `messages`,
+`leads` and `answer_cache` with row level security on and no public policies, so only
+the server key can read them.
 
 **2. Add the env vars** to `.env.local` (see [`.env.example`](.env.example)):
 
@@ -94,9 +94,19 @@ edit in production, or deploy again.
 
 **4. Read the chats.** `/admin/chats` (same login) lists leads and recent transcripts.
 
+**Answer cache.** The first question of a chat is cached for 7 days, so asking the
+same thing again returns the saved answer without calling the model. Case and
+punctuation are ignored. Cached answers live in memory per server instance and in
+the Supabase `answer_cache` table (shared by all Vercel instances once the SQL is
+run). Follow-up turns, lead-saving turns and errors are never cached. The cache key
+includes a hash of the rules and `data/knowledge.md`, so editing the knowledge base
+invalidates old answers. Full step list and test results: [`AI_WORKFLOW.md`](AI_WORKFLOW.md).
+
 Code map: `app/api/chat/route.ts` (streaming API, validation, rate limit, tool call),
-`lib/chat/*` (config, prompt, LLM client, rate limit, storage, email),
-`app/components/ChatHero.tsx` (the chat interface in the hero).
+`lib/chat/*` (config, prompt, LLM client, rate limit, cache, storage, email),
+`app/components/ChatHero.tsx` (the chat interface in the hero, plus the floating
+"Chat with Dusty" button at the bottom right that opens it full screen),
+`public/dusty-chat.gif` (the animated robot icon).
 
 Notes:
 

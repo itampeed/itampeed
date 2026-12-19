@@ -268,6 +268,7 @@ export default function ChatHero() {
   const width = expanded ? "max-w-3xl" : "max-w-2xl";
 
   return (
+    <>
     <div
       role="region"
       aria-label="Chat with Dusty AI"
@@ -423,5 +424,41 @@ export default function ChatHero() {
         </p>
       </div>
     </div>
+
+    {/* Floating chat icon — bottom right, hidden while the chat is open */}
+    {!expanded && (
+      <div className="fixed bottom-5 right-5 z-40 flex items-center gap-3 sm:bottom-6 sm:right-6">
+        <button
+          type="button"
+          onClick={open}
+          aria-label="Open chat with Dusty AI"
+          className="group flex items-center gap-3 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        >
+          <span className="hidden rounded-full border border-white/10 bg-ink px-4 py-2 text-sm font-semibold text-cream shadow-[0_12px_30px_-12px_rgba(20,19,17,0.6)] transition-all duration-300 group-hover:-translate-x-1 group-hover:bg-ink/90 sm:flex sm:items-center sm:gap-2">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            Chat with Dusty
+          </span>
+          <span className="relative flex h-16 w-16 items-center justify-center sm:h-[68px] sm:w-[68px]">
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-full bg-accent/50 animate-[chat-ring_2.2s_ease-out_infinite] motion-reduce:animate-none"
+            />
+            <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-accent bg-white shadow-[0_18px_40px_-14px_rgba(20,19,17,0.65)] transition-transform duration-300 group-hover:scale-105 animate-[chat-float_3s_ease-in-out_infinite] motion-reduce:animate-none">
+              <img
+                src="/dusty-chat.gif"
+                alt=""
+                width={68}
+                height={68}
+                className="h-full w-full scale-110 object-cover"
+              />
+            </span>
+          </span>
+        </button>
+      </div>
+    )}
+    </>
   );
 }
