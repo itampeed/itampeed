@@ -452,7 +452,7 @@ export default function ChatHero() {
                 alt=""
                 width={68}
                 height={68}
-                className="h-full w-full scale-110 object-cover"
+                className="h-full w-full object-contain p-0.5"
               />
             </span>
           </span>

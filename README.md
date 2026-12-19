@@ -106,7 +106,7 @@ Code map: `app/api/chat/route.ts` (streaming API, validation, rate limit, tool c
 `lib/chat/*` (config, prompt, LLM client, rate limit, cache, storage, email),
 `app/components/ChatHero.tsx` (the chat interface in the hero, plus the floating
 "Chat with Dusty" button at the bottom right that opens it full screen),
-`public/dusty-chat.gif` (the animated robot icon).
+`public/dusty-chat.gif` (the animated mascot that lifts a dumbbell).
 
 Notes:
 
